@@ -1,0 +1,219 @@
+.counter-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding-top: 20px;
+}
+
+/* ── Chips ── */
+.chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.chip {
+  padding: 6px 16px;
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chip--active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--bg-deep);
+}
+
+.chip--hussain.chip--active {
+  background: var(--hussain-red);
+  border-color: var(--hussain-red);
+  color: #fff;
+}
+
+/* ── Dhikr label ── */
+.counter-label {
+  text-align: center;
+}
+
+.counter-arabic {
+  font-size: 42px;
+  font-weight: 700;
+  direction: rtl;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.counter-name {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  letter-spacing: 0.4px;
+}
+
+/* ── Ring ── */
+.ring-touch {
+  width: 260px;
+  height: 260px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+  transition: transform 0.12s ease;
+}
+
+.ring-touch:active {
+  transform: scale(0.97);
+}
+
+.ring-touch:focus-visible {
+  box-shadow: 0 0 0 3px var(--gold);
+  border-radius: 50%;
+}
+
+.ring-progress {
+  transition: stroke-dashoffset 0.2s ease;
+}
+
+.ring-svg {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 0 14px rgba(201, 168, 76, 0.12));
+  transition: filter 0.1s ease;
+}
+
+.ring-svg--flash {
+  animation: ring-flash 0.7s ease forwards;
+}
+
+@keyframes ring-flash {
+  0%   { filter: drop-shadow(0 0 14px rgba(201, 168, 76, 0.12)); }
+  35%  { filter: drop-shadow(0 0 36px rgba(201, 168, 76, 0.75)); }
+  100% { filter: drop-shadow(0 0 14px rgba(201, 168, 76, 0.12)); }
+}
+
+.ring-count {
+  fill: var(--text-primary);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 56px;
+  font-weight: 700;
+}
+
+.ring-of {
+  fill: var(--text-muted);
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+}
+
+/* ── Round pill ── */
+.round-pill {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+  letter-spacing: 0.3px;
+}
+
+/* ── Controls ── */
+.counter-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.ctrl-btn {
+  padding: 10px 32px;
+  border-radius: 24px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.1s ease, opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ctrl-btn:active {
+  transform: scale(0.95);
+}
+
+.ctrl-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ── Completion overlay ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: #060F0A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: overlay-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes overlay-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+.overlay-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 40px 32px;
+  text-align: center;
+}
+
+.overlay-arabic {
+  font-size: 60px;
+  font-weight: 700;
+  direction: rtl;
+  color: var(--gold);
+  line-height: 1.4;
+}
+
+.overlay-complete {
+  font-size: 13px;
+  color: var(--text-muted);
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-top: 4px;
+}
+
+.overlay-btn {
+  margin-top: 32px;
+  padding: 14px 48px;
+  border-radius: 32px;
+  border: 1px solid var(--gold);
+  background: transparent;
+  color: var(--gold);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  letter-spacing: 0.5px;
+  transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.overlay-btn:hover {
+  background: var(--gold);
+  color: var(--bg-deep);
+}

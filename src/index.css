@@ -1,0 +1,63 @@
+:root {
+  --bg-primary: #0B2318;
+  --bg-surface: #1A3A2A;
+  --bg-deep: #060F0A;
+  --gold: #C9A84C;
+  --gold-light: #E8D5A3;
+  --text-primary: #E8D5A3;
+  --text-muted: #7A9E82;
+  --border: #2A4A32;
+  --hussain-red: #7A2020;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.arabic {
+  font-family: 'Scheherazade New', serif;
+}
+
+#root {
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  min-height: 100%;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 430px;
+  min-height: 100%;
+  position: relative;
+}
+
+@media (min-width: 430px) {
+  .app {
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+}
+
+.page {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 20px 88px;
+}

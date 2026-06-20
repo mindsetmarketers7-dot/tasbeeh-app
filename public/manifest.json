@@ -1,0 +1,9 @@
+{
+  "name": "Tasbeeh",
+  "short_name": "Tasbeeh",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B2318",
+  "theme_color": "#C9A84C",
+  "icons": []
+}
