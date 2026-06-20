@@ -26,11 +26,16 @@
   letter-spacing: 0.4px;
 }
 
-/* Dhikr grid */
+/* ── Dhikr grid (shared by presets and custom) ── */
 .dhikr-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 12px;
+}
+
+/* card-wrap: positioning context for absolute buttons */
+.card-wrap {
+  position: relative;
 }
 
 .dhikr-card {
@@ -39,6 +44,7 @@
   border-top-width: 3px;
   border-radius: 16px;
   padding: 20px 12px 16px;
+  width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -95,35 +101,46 @@
   color: #b06060;
 }
 
-/* ── Custom dhikr section ── */
-.custom-section {
+/* ── Preset edit button (top-left pencil) ── */
+.card-edit {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(6, 15, 10, 0.55);
+  color: var(--text-muted);
+  font-size: 13px;
+  cursor: pointer;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  z-index: 1;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.12s, border-color 0.12s;
 }
 
-.custom-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.custom-wrap {
-  position: relative;
-}
-
-.dhikr-card--custom {
-  width: 100%;
-  border-style: dashed;
-  border-top-color: var(--gold);
-  border-color: var(--gold);
-  border-top-width: 3px;
-}
-
-.card-meta--custom {
+.card-edit:active {
   color: var(--gold);
+  border-color: var(--gold);
 }
 
+/* ── Custom card color dot (top-left) ── */
+.card-color-dot {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* ── Custom delete button (top-right) ── */
 .custom-del {
   position: absolute;
   top: 8px;
@@ -148,6 +165,13 @@
   color: var(--text-primary);
 }
 
+/* ── Custom dhikr section ── */
+.custom-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 /* ── Add custom button ── */
 .add-custom-btn {
   width: 100%;
@@ -169,7 +193,7 @@
   color: var(--gold);
 }
 
-/* ── Add custom modal ── */
+/* ── Modal ── */
 .modal-overlay {
   position: fixed;
   inset: 0;
@@ -194,6 +218,8 @@
   padding: 20px 20px 40px;
   width: 100%;
   max-width: 430px;
+  max-height: 92vh;
+  overflow-y: auto;
   animation: modal-slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -274,14 +300,88 @@
   text-align: right;
 }
 
-.form-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
+/* ── Locked field (preset name / arabic — not editable) ── */
+.form-locked {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--bg-deep);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  opacity: 0.55;
+}
+
+.form-locked-text {
+  font-size: 15px;
+  color: var(--text-primary);
+  font-family: inherit;
+}
+
+.form-locked-text.arabic {
+  font-family: 'Scheherazade New', serif;
+  font-size: 18px;
+  direction: rtl;
+}
+
+.form-locked-icon {
+  font-size: 12px;
+  flex-shrink: 0;
+}
+
+/* ── Color picker ── */
+.color-picker {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 2px;
+}
+
+.color-swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.12s;
+  flex-shrink: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.color-swatch--active {
+  border-color: var(--gold);
+  transform: scale(1.18);
+}
+
+/* ── Form actions ── */
+.form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.form-reset {
+  padding: 13px;
+  border-radius: 14px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.form-reset:active {
+  border-color: var(--text-muted);
+  color: var(--text-primary);
 }
 
 .form-submit {
-  margin-top: 4px;
   padding: 15px;
   border-radius: 14px;
   background: var(--gold);

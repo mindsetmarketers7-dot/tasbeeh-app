@@ -6,6 +6,7 @@ const ACTIVE_KEYS = {
   round: 'tasbeeh_active_round',
 };
 const CUSTOM_KEY = 'tasbeeh_custom';
+const PRESET_OVERRIDES_KEY = 'tasbeeh_preset_overrides';
 
 function uuid() {
   return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
@@ -28,7 +29,7 @@ export function getDeviceId() {
 // ── Completed sessions ───────────────────────────────────────────────────────
 
 export function saveSession({ dhikr_name, dhikr_arabic, count, target, rounds }) {
-  const sessions = getSessions();
+  let sessions = getSessions();
   sessions.push({
     device_id: getDeviceId(),
     dhikr_name,
@@ -38,6 +39,7 @@ export function saveSession({ dhikr_name, dhikr_arabic, count, target, rounds })
     rounds,
     completed_at: new Date().toISOString(),
   });
+  if (sessions.length > 500) sessions = sessions.slice(sessions.length - 500);
   localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
 }
 
@@ -81,12 +83,34 @@ export function getCustomDhikr() {
   }
 }
 
-export function addCustomDhikr({ name, arabic, target, rounds }) {
+export function addCustomDhikr({ name, arabic, target, rounds, color }) {
   const list = getCustomDhikr();
-  const item = { id: uuid(), name, arabic, target: Number(target), rounds: Number(rounds) };
+  const item = { id: uuid(), name, arabic, target: Number(target), rounds: Number(rounds), color: color || '#1A3A2A' };
   list.push(item);
   localStorage.setItem(CUSTOM_KEY, JSON.stringify(list));
   return item;
+}
+
+// ── Preset overrides ─────────────────────────────────────────────────────────
+
+export function getPresetOverrides() {
+  try {
+    return JSON.parse(localStorage.getItem(PRESET_OVERRIDES_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+
+export function savePresetOverride(dhikrName, override) {
+  const overrides = getPresetOverrides();
+  overrides[dhikrName] = override;
+  localStorage.setItem(PRESET_OVERRIDES_KEY, JSON.stringify(overrides));
+}
+
+export function clearPresetOverride(dhikrName) {
+  const overrides = getPresetOverrides();
+  delete overrides[dhikrName];
+  localStorage.setItem(PRESET_OVERRIDES_KEY, JSON.stringify(overrides));
 }
 
 export function deleteCustomDhikr(id) {

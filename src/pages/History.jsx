@@ -23,26 +23,18 @@ function formatTime(dateStr) {
   );
 }
 
-async function fetchSessions() {
-  const deviceId = getDeviceId();
-  const local = getSessions().sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
+function sessionKey(s) {
+  return `${new Date(s.completed_at).toISOString().slice(0, 19)}_${s.dhikr_name}`;
+}
 
-  if (supabase) {
-    try {
-      const { data, error } = await supabase
-        .from('sessions')
-        .select('*')
-        .eq('device_id', deviceId)
-        .order('completed_at', { ascending: false });
-      console.log('[Tasbeeh] History fetch — data:', data, 'error:', error);
-      if (!error && data && data.length > 0) return data;
-    } catch (err) {
-      console.error('[Tasbeeh] History fetch exception:', err);
-    }
+function mergeSessions(primary, secondary) {
+  const seen = new Set(primary.map(sessionKey));
+  const merged = [...primary];
+  for (const s of secondary) {
+    const k = sessionKey(s);
+    if (!seen.has(k)) { seen.add(k); merged.push(s); }
   }
-
-  // Fall back to localStorage (also used when Supabase returns 0 rows)
-  return local;
+  return merged.sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
 }
 
 // ── Weekly chart ─────────────────────────────────────────────────────────────
@@ -99,14 +91,23 @@ function WeeklyChart({ sessions }) {
 // ── Page ─────────────────────────────────────────────────────────────────────
 
 export default function History() {
-  const [sessions, setSessions] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [sessions, setSessions] = useState(() =>
+    getSessions().sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at))
+  );
 
   useEffect(() => {
-    fetchSessions().then(data => {
-      setSessions(data || []);
-      setLoading(false);
-    });
+    if (!supabase) return;
+    const deviceId = getDeviceId();
+    supabase.from('sessions').select('*')
+      .eq('device_id', deviceId)
+      .order('completed_at', { ascending: false })
+      .then(({ data, error }) => {
+        console.log('[Tasbeeh] Supabase history — rows:', data?.length ?? 0, 'error:', error);
+        if (!error && data && data.length > 0) {
+          setSessions(prev => mergeSessions(data, prev));
+        }
+      })
+      .catch(err => console.error('[Tasbeeh] Supabase history exception:', err));
   }, []);
 
   const todayKey = dateKey(new Date());
@@ -126,11 +127,11 @@ export default function History() {
       {/* Stat cards */}
       <div className="stat-cards">
         <div className="stat-card">
-          <div className="stat-value">{loading ? '—' : todayTotal.toLocaleString()}</div>
+          <div className="stat-value">{todayTotal.toLocaleString()}</div>
           <div className="stat-label">Today</div>
         </div>
         <div className="stat-card">
-          <div className="stat-value">{loading ? '—' : weekTotal.toLocaleString()}</div>
+          <div className="stat-value">{weekTotal.toLocaleString()}</div>
           <div className="stat-label">This Week</div>
         </div>
       </div>
@@ -141,9 +142,7 @@ export default function History() {
       {/* Session list */}
       <div className="sessions-header">Recent Sessions</div>
 
-      {loading ? (
-        <div className="sessions-empty">Loading…</div>
-      ) : sessions.length === 0 ? (
+      {sessions.length === 0 ? (
         <div className="sessions-empty">No sessions yet. Start counting!</div>
       ) : (
         <div className="sessions-list">

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { DHIKR } from '../data/dhikr';
-import { saveSession, getDeviceId, saveActiveSession, getActiveSession, clearActiveSession } from '../utils/storage';
+import { saveSession, getDeviceId, saveActiveSession, getActiveSession, clearActiveSession, getPresetOverrides } from '../utils/storage';
 import { supabase } from '../lib/supabase';
 import './Counter.css';
 
@@ -42,7 +42,11 @@ export default function Counter() {
   const [isFlashing, setIsFlashing] = useState(false);
   const [showComplete, setShowComplete] = useState(false);
 
-  const dhikr = isCustomMode ? effectiveDhikr : DHIKR[dhikrIndex];
+  const dhikr = isCustomMode ? effectiveDhikr : (() => {
+    const base = DHIKR[dhikrIndex];
+    const ovr = getPresetOverrides()[base.name] || {};
+    return { ...base, target: ovr.target || base.target, rounds: ovr.rounds || base.rounds };
+  })();
   const isHussain = dhikr.variant === 'hussain';
   const accentColor = isHussain ? 'var(--hussain-red)' : 'var(--gold)';
 
@@ -123,9 +127,8 @@ export default function Counter() {
             device_id: getDeviceId(),
             ...sessionData,
             completed_at: new Date().toISOString(),
-          }]).then(({ error }) => {
-            if (error) console.error('[Tasbeeh] Supabase insert error:', error.message, error.details);
-            else console.log('[Tasbeeh] Session saved to Supabase');
+          }]).then(({ data, error }) => {
+            console.log('[Tasbeeh] Supabase insert — data:', data, 'error:', error);
           }).catch(err => console.error('[Tasbeeh] Supabase exception:', err));
         }
       }
