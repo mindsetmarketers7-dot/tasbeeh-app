@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { DHIKR } from '../data/dhikr';
-import { saveSession, getDeviceId } from '../utils/storage';
+import { saveSession, getDeviceId, saveActiveSession, getActiveSession, clearActiveSession } from '../utils/storage';
 import { supabase } from '../lib/supabase';
 import './Counter.css';
 
@@ -13,28 +13,66 @@ const CX = SZ / 2;
 
 export default function Counter() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const parsed = parseInt(searchParams.get('dhikr') ?? '0', 10);
-  const initial = isNaN(parsed) || parsed < 0 || parsed > 3 ? 0 : parsed;
 
-  const [dhikrIndex, setDhikrIndex] = useState(initial);
-  const [count, setCount] = useState(0);
-  const [round, setRound] = useState(1);
+  // ── Resolve dhikr (preset or custom) ────────────────────────────────────────
+  const mode = searchParams.get('mode');
+  const isCustomMode = mode === 'custom';
+
+  const parsed = parseInt(searchParams.get('dhikr') ?? '0', 10);
+  const initialIndex = isNaN(parsed) || parsed < 0 || parsed > 3 ? 0 : parsed;
+
+  const effectiveDhikr = isCustomMode ? {
+    id: 'custom',
+    arabic: searchParams.get('arabic') ?? '',
+    name: searchParams.get('name') ?? 'Custom Tasbeeh',
+    target: Math.max(1, parseInt(searchParams.get('target') ?? '100', 10)),
+    rounds: Math.max(1, parseInt(searchParams.get('rounds') ?? '1', 10)),
+    variant: searchParams.get('variant') ?? 'gold',
+  } : DHIKR[initialIndex];
+
+  // ── Resume check (runs on every render but useState only uses first value) ───
+  const saved = getActiveSession();
+  const canResume = !!(saved && saved.dhikrName === effectiveDhikr.name && saved.count > 0);
+
+  // ── State ────────────────────────────────────────────────────────────────────
+  const [dhikrIndex, setDhikrIndex] = useState(initialIndex);
+  const [count, setCount] = useState(canResume ? saved.count : 0);
+  const [round, setRound] = useState(canResume ? saved.round : 1);
+  const [showResumeBanner, setShowResumeBanner] = useState(canResume);
   const [isFlashing, setIsFlashing] = useState(false);
   const [showComplete, setShowComplete] = useState(false);
 
-  const dhikr = DHIKR[dhikrIndex];
+  const dhikr = isCustomMode ? effectiveDhikr : DHIKR[dhikrIndex];
   const isHussain = dhikr.variant === 'hussain';
   const accentColor = isHussain ? 'var(--hussain-red)' : 'var(--gold)';
 
+  // ── Persist active session on every count/round change ───────────────────────
+  useEffect(() => {
+    if (!showComplete && (count > 0 || round > 1)) {
+      saveActiveSession(dhikr.name, count, round);
+    }
+  }, [count, round, dhikr.name, showComplete]);
+
+  // ── Chip selector (preset mode only) ────────────────────────────────────────
   function selectDhikr(i) {
+    clearActiveSession();
     setDhikrIndex(i);
     setCount(0);
     setRound(1);
     setIsFlashing(false);
     setShowComplete(false);
+    setShowResumeBanner(false);
     setSearchParams({ dhikr: i }, { replace: true });
   }
 
+  function dismissResume() {
+    clearActiveSession();
+    setShowResumeBanner(false);
+    setCount(0);
+    setRound(1);
+  }
+
+  // ── Tap handlers ─────────────────────────────────────────────────────────────
   function handleTap() {
     if (isFlashing || showComplete) return;
     setCount(c => Math.min(c + 1, dhikr.target));
@@ -47,18 +85,20 @@ export default function Counter() {
 
   function handleReset() {
     if (showComplete) return;
+    clearActiveSession();
     setCount(0);
     setIsFlashing(false);
+    setShowResumeBanner(false);
   }
 
-  // Trigger flash when target is hit
+  // ── Trigger flash when target is hit ─────────────────────────────────────────
   useEffect(() => {
     if (count === dhikr.target && !isFlashing && !showComplete) {
       setIsFlashing(true);
     }
   }, [count, dhikr.target, isFlashing, showComplete]);
 
-  // Advance round or show completion after flash
+  // ── Advance round or complete after flash ────────────────────────────────────
   useEffect(() => {
     if (!isFlashing) return;
     const t = setTimeout(() => {
@@ -69,6 +109,7 @@ export default function Counter() {
       } else {
         setIsFlashing(false);
         setShowComplete(true);
+        clearActiveSession();
         const sessionData = {
           dhikr_name: dhikr.name,
           dhikr_arabic: dhikr.arabic,
@@ -82,7 +123,10 @@ export default function Counter() {
             device_id: getDeviceId(),
             ...sessionData,
             completed_at: new Date().toISOString(),
-          }]).catch(() => {});
+          }]).then(({ error }) => {
+            if (error) console.error('[Tasbeeh] Supabase insert error:', error.message, error.details);
+            else console.log('[Tasbeeh] Session saved to Supabase');
+          }).catch(err => console.error('[Tasbeeh] Supabase exception:', err));
         }
       }
     }, 700);
@@ -100,30 +144,42 @@ export default function Counter() {
 
   return (
     <main className="page counter-page">
-      {/* Dhikr selector chips */}
-      <div className="chips">
-        {DHIKR.map((d, i) => (
-          <button
-            key={d.id}
-            className={[
-              'chip',
-              dhikrIndex === i ? 'chip--active' : '',
-              d.variant === 'hussain' ? 'chip--hussain' : '',
-            ].join(' ')}
-            onClick={() => selectDhikr(i)}
-          >
-            {d.name}
-          </button>
-        ))}
-      </div>
+      {/* Resume banner */}
+      {showResumeBanner && !showComplete && (
+        <div className="resume-banner">
+          <span className="resume-text">Resuming {dhikr.name} — tap to continue</span>
+          <button className="resume-dismiss" onClick={dismissResume}>Start fresh</button>
+        </div>
+      )}
+
+      {/* Chips — preset mode only */}
+      {!isCustomMode && (
+        <div className="chips">
+          {DHIKR.map((d, i) => (
+            <button
+              key={d.id}
+              className={[
+                'chip',
+                dhikrIndex === i ? 'chip--active' : '',
+                d.variant === 'hussain' ? 'chip--hussain' : '',
+              ].join(' ')}
+              onClick={() => selectDhikr(i)}
+            >
+              {d.name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Dhikr label */}
       <div className="counter-label">
-        <div className="counter-arabic arabic">{dhikr.arabic}</div>
+        {dhikr.arabic && (
+          <div className="counter-arabic arabic">{dhikr.arabic}</div>
+        )}
         <div className="counter-name">{dhikr.name}</div>
       </div>
 
-      {/* Progress ring — tap anywhere to count */}
+      {/* Progress ring */}
       <div
         className="ring-touch"
         onClick={handleTap}
@@ -136,14 +192,7 @@ export default function Counter() {
           viewBox={`0 0 ${SZ} ${SZ}`}
           className={`ring-svg${isFlashing ? ' ring-svg--flash' : ''}`}
         >
-          {/* Track */}
-          <circle
-            cx={CX} cy={CX} r={RADIUS}
-            fill="none"
-            stroke="var(--border)"
-            strokeWidth="10"
-          />
-          {/* Progress arc */}
+          <circle cx={CX} cy={CX} r={RADIUS} fill="none" stroke="var(--border)" strokeWidth="10" />
           <circle
             className="ring-progress"
             cx={CX} cy={CX} r={RADIUS}
@@ -155,31 +204,17 @@ export default function Counter() {
             strokeDashoffset={dashOffset}
             transform={`rotate(-90 ${CX} ${CX})`}
           />
-          {/* Count number */}
-          <text
-            x={CX} y={CX - 8}
-            textAnchor="middle" dominantBaseline="middle"
-            className="ring-count"
-          >
+          <text x={CX} y={CX - 8} textAnchor="middle" dominantBaseline="middle" className="ring-count">
             {count}
           </text>
-          {/* "of N" */}
-          <text
-            x={CX} y={CX + 30}
-            textAnchor="middle" dominantBaseline="middle"
-            className="ring-of"
-          >
+          <text x={CX} y={CX + 30} textAnchor="middle" dominantBaseline="middle" className="ring-of">
             of {dhikr.target}
           </text>
         </svg>
       </div>
 
-      {/* Round indicator */}
-      <div className="round-pill">
-        Round {round} of {dhikr.rounds}
-      </div>
+      <div className="round-pill">Round {round} of {dhikr.rounds}</div>
 
-      {/* Undo + Reset */}
       <div className="counter-controls">
         <button className="ctrl-btn" onClick={handleUndo} disabled={count === 0 || isFlashing}>
           Undo
@@ -189,15 +224,12 @@ export default function Counter() {
         </button>
       </div>
 
-      {/* Completion overlay — portal to body so it truly covers full viewport */}
       {showComplete && createPortal(
         <div className="overlay" onClick={handleDismiss}>
           <div className="overlay-inner" onClick={e => e.stopPropagation()}>
             <div className="overlay-arabic arabic">اَلْحَمْدُ لِلّٰهِ</div>
             <div className="overlay-complete">Complete</div>
-            <button className="overlay-btn" onClick={handleDismiss}>
-              Continue
-            </button>
+            <button className="overlay-btn" onClick={handleDismiss}>Continue</button>
           </div>
         </div>,
         document.body

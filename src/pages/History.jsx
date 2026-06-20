@@ -25,6 +25,8 @@ function formatTime(dateStr) {
 
 async function fetchSessions() {
   const deviceId = getDeviceId();
+  const local = getSessions().sort((a, b) => new Date(b.completed_at) - new Date(a.completed_at));
+
   if (supabase) {
     try {
       const { data, error } = await supabase
@@ -32,15 +34,15 @@ async function fetchSessions() {
         .select('*')
         .eq('device_id', deviceId)
         .order('completed_at', { ascending: false });
-      if (error) throw error;
-      return data;
-    } catch {
-      // fall through to localStorage
+      console.log('[Tasbeeh] History fetch — data:', data, 'error:', error);
+      if (!error && data && data.length > 0) return data;
+    } catch (err) {
+      console.error('[Tasbeeh] History fetch exception:', err);
     }
   }
-  return getSessions().sort(
-    (a, b) => new Date(b.completed_at) - new Date(a.completed_at)
-  );
+
+  // Fall back to localStorage (also used when Supabase returns 0 rows)
+  return local;
 }
 
 // ── Weekly chart ─────────────────────────────────────────────────────────────

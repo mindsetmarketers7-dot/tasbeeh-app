@@ -6,6 +6,40 @@
   padding-top: 20px;
 }
 
+/* ── Resume banner ── */
+.resume-banner {
+  width: 100%;
+  background: var(--bg-surface);
+  border: 1px solid var(--gold);
+  border-left-width: 3px;
+  border-radius: 12px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.resume-text {
+  font-size: 13px;
+  color: var(--gold-light);
+  flex: 1;
+  line-height: 1.4;
+}
+
+.resume-dismiss {
+  font-size: 12px;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 10px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* ── Chips ── */
 .chips {
   display: flex;
